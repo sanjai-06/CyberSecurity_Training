@@ -53,6 +53,7 @@ def analyze_packets(packets):
         src_ip=dst_ip=proto_name="-"
         sport=dport=None
 
+
         if IP in pkt:
             ip=pkt[IP]
             src_ip=ip.src
@@ -99,7 +100,7 @@ def analyze_packets(packets):
                 "Src Port":sport,
                 "Dst Port":dport,
                 "Length":len(pkt),
-          }
+            }
         )
 
 
@@ -112,6 +113,7 @@ def analyze_packets(packets):
             "proto_counter":protocol_counter,
             "Src_Ip_counter":src_ip_counter,
             "Dst_Ip_counter":dst_ip_counter,
+            "Dst_port_counter":dst_port_counter,#added now
             "Src_to_dst_ports":src_to_dst_ports,
             "src_packect_count":src_packet_count,
             "df":df,
@@ -147,6 +149,8 @@ def detect_suspicious(stats):
 
 
 #--- MAIN  LOGIC ---#
+
+
 if uploaded_file is not None:
     st.success("File uploaded successfully")
 
@@ -189,7 +193,53 @@ if uploaded_file is not None:
         stats["proto_counter"],orient="index",columns=["Count"]
     )
     proto_df=proto_df.sort_values("Count",ascending=False)
+    st.bar_chart(proto_df)
+
+
+    # TOP IP TALKERS
+
+
+    st.subheader("Top Source & Destinition IPs")
+    c1,c2=st.columns(2)
+
+
+    top_src=(
+        pd.DataFrame(
+            stats["Src_Ip_counter"].most_common(10),
+            columns=["Source IP","Packects"],
+        )
+        if stats["Src_Ip_counter"]
+        else pd.DataFrame(columns=["Source IP","Packects"])
+    )
+    with c1:
+        st.write("Top Source IPs")
+        st.dataframe(top_src,use_container_width=True)
+   
+    top_dst=(
+        pd.DataFrame(
+            stats["Dst_Ip_counter"].most_common(10),
+            columns=["Destination IP","Packets"],
+        )
+        if stats["Dst_Ip_counter"]
+        else pd.DataFrame(columns=["Destination IP","Packets"])
+    )
+    with c2:
+        st.write("Top Destination IPs")
+        st.dataframe(top_dst,use_container_width=True)
+   
+    #TOP DESTINATION PORTS
+    st.subheader("Top Destinition ports (TCP/UDP)")
+    top_ports=(
+        pd.DataFrame(
+            stats["Dst_port_counter"].most_common(15),
+            columns=["Destination Port","Hits"],
+        )
+        if stats["Dst_port_counter"]
+        else pd.DataFrame(columns=["Destination Ports","Hits"])
+    )
+
+
+    st.dataframe(top_ports,use_container_width=True)
 
 else:
     st.info("Please upload a .pcap or .pcapng file")
-
